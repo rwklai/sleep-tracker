@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Sleep Log">
+  <link rel="apple-touch-icon" href="icon.png">
+  <title>Sleep Logger</title>
+  <style>
+    :root {
+      --bg: #FAF9F5;
+      --surface: #FFFFFF;
+      --border: #E8E5DF;
+      --text-primary: #1A1A1A;
+      --text-muted: #6B6760;
+      --accent: #D97757;
+      --accent-hover: #C4663F;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+      padding: 20px;
+    }
+    .app { max-width: 480px; margin: 0 auto; }
+    header {
+      padding: 8px 0 24px;
+      font-size: 20px;
+      font-weight: 600;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    .section-label {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+    }
+    .field { margin-bottom: 16px; }
+    .field:last-child { margin-bottom: 0; }
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+    input, select {
+      width: 100%;
+      height: 48px;
+      padding: 0 12px;
+      font-size: 16px;
+      font-family: inherit;
+      color: var(--text-primary);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    select {
+      background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%236B6760' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(217,119,87,0.2);
+    }
+    button {
+      width: 100%;
+      height: 52px;
+      font-size: 16px;
+      font-weight: 600;
+      font-family: inherit;
+      color: #fff;
+      background: var(--accent);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    button:active { background: var(--accent-hover); }
+    .hint {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 14px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>🌙 Sleep Logger</header>
+
+    <div class="card">
+      <div class="field">
+        <label for="date">Morning of</label>
+        <input type="date" id="date">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">Time in bed</div>
+      <div class="field">
+        <label for="bed">Got into bed</label>
+        <select id="bed"></select>
+      </div>
+      <div class="field">
+        <label for="sleep">Fell asleep</label>
+        <select id="sleep"></select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">Time asleep</div>
+      <div class="field">
+        <label for="wake">Woke up</label>
+        <select id="wake"></select>
+      </div>
+      <div class="field">
+        <label for="out">Got out of bed</label>
+        <select id="out"></select>
+      </div>
+    </div>
+
+    <button id="log">Log Sleep</button>
+    <p class="hint">Opens the “Log Sleep” shortcut to write to Apple Health.</p>
+  </div>
+
+  <script>
+    // --- Build 15-minute time options ---
+    function timeOptions() {
+      const opts = [];
+      for (let h = 0; h < 24; h++) {
+        for (let m = 0; m < 60; m += 15) {
+          const value = String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+          const hr12 = h % 12 === 0 ? 12 : h % 12;
+          const ampm = h < 12 ? "AM" : "PM";
+          const label = hr12 + ":" + String(m).padStart(2, "0") + " " + ampm;
+          opts.push({ value, label });
+        }
+      }
+      return opts;
+    }
+
+    function fillSelect(id, defaultValue) {
+      const sel = document.getElementById(id);
+      for (const o of timeOptions()) {
+        const opt = document.createElement("option");
+        opt.value = o.value;
+        opt.textContent = o.label;
+        if (o.value === defaultValue) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    }
+
+    // Defaults from the plan
+    fillSelect("bed", "23:00");
+    fillSelect("sleep", "23:30");
+    fillSelect("wake", "07:00");
+    fillSelect("out", "07:15");
+
+    // Default date = today
+    const today = new Date();
+    const todayStr = today.getFullYear() + "-" +
+      String(today.getMonth() + 1).padStart(2, "0") + "-" +
+      String(today.getDate()).padStart(2, "0");
+    document.getElementById("date").value = todayStr;
+
+    // --- Date helpers ---
+    function shiftDate(dateStr, deltaDays) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + deltaDays);
+      return dt.getFullYear() + "-" +
+        String(dt.getMonth() + 1).padStart(2, "0") + "-" +
+        String(dt.getDate()).padStart(2, "0");
+    }
+
+    function combine(dateStr, timeStr) {
+      return dateStr + "T" + timeStr + ":00";
+    }
+
+    // --- Submit ---
+    document.getElementById("log").addEventListener("click", function () {
+      const date = document.getElementById("date").value;
+      if (!date) { alert("Pick a date first."); return; }
+
+      const prevNight = shiftDate(date, -1);
+
+      const payload = {
+        date: date,
+        bed_time: combine(prevNight, document.getElementById("bed").value),
+        sleep_time: combine(prevNight, document.getElementById("sleep").value),
+        wake_time: combine(date, document.getElementById("wake").value),
+        out_time: combine(date, document.getElementById("out").value)
+      };
+
+      const url = "shortcuts://run-shortcut?name=Log%20Sleep&input=text&text=" +
+        encodeURIComponent(JSON.stringify(payload));
+      window.location.href = url;
+    });
+  </script>
+</body>
+</html>
